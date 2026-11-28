@@ -1,7 +1,14 @@
 import test, { describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import bcrypt from 'bcrypt';
 import pool from '../src/config/db.js';
-import { resendInvitation, createEmployee, updateUser } from '../src/controllers/userController.js';
+import {
+  resendInvitation,
+  createEmployee,
+  updateUser,
+  getMyProfile,
+  changeMyPassword,
+} from '../src/controllers/userController.js';
 
 const createMockRes = () => {
   return {
@@ -429,6 +436,180 @@ describe('Módulo de Invitaciones y Empleados (userController)', () => {
         res.body.message,
         /Recursos Humanos solo puede otorgar roles de menor jerarquía \(Líder de Área o Empleado\)/i
       );
+
+      mock.reset();
+    });
+  });
+
+  describe('Perfil Personal y Cambio de Contraseña (getMyProfile y changeMyPassword)', () => {
+    test('getMyProfile debe retornar HTTP 200 con la ficha institucional del usuario autenticado', async () => {
+      mock.method(pool, 'query', async (sql, values) => {
+        if (typeof sql === 'string' && sql.includes('LEFT JOIN roles r ON u.role_id = r.id')) {
+          assert.equal(values[0], 'user-123');
+          return {
+            rows: [
+              {
+                id: 'user-123',
+                first_name: 'María',
+                last_name: 'Gómez',
+                email: 'maria@hrms.com',
+                dni: '35111222',
+                document_number: '35111222',
+                file_number: '1088',
+                department: 'Operaciones',
+                position: 'Líder de Área',
+                role_id: 3,
+                role_name: 'Líder de Área',
+                hire_date: '2024-03-15',
+                created_at: '2024-03-15T10:00:00.000Z',
+              },
+            ],
+            rowCount: 1,
+          };
+        }
+        return { rows: [], rowCount: 0 };
+      });
+
+      const req = {
+        user: { id: 'user-123', role_id: 3 },
+      };
+      const res = createMockRes();
+
+      await getMyProfile(req, res);
+
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.status, 'success');
+      assert.equal(res.body.data.user.email, 'maria@hrms.com');
+      assert.equal(res.body.data.user.dni, '35111222');
+      assert.equal(res.body.data.user.role_name, 'Líder de Área');
+
+      mock.reset();
+    });
+
+    test('changeMyPassword debe rechazar con HTTP 400 si la nueva contraseña tiene menos de 8 caracteres', async () => {
+      const req = {
+        user: { id: 'user-123', role_id: 4 },
+        body: {
+          currentPassword: 'PasswordActual123',
+          newPassword: 'corta',
+        },
+      };
+      const res = createMockRes();
+
+      await changeMyPassword(req, res);
+
+      assert.equal(res.statusCode, 400);
+      assert.equal(res.body.status, 'error');
+      assert.match(res.body.message, /al menos 8 caracteres/i);
+    });
+
+    test('changeMyPassword debe rechazar con HTTP 400 si la nueva contraseña es igual a la actual', async () => {
+      const req = {
+        user: { id: 'user-123', role_id: 4 },
+        body: {
+          currentPassword: 'PasswordIgual123',
+          newPassword: 'PasswordIgual123',
+        },
+      };
+      const res = createMockRes();
+
+      await changeMyPassword(req, res);
+
+      assert.equal(res.statusCode, 400);
+      assert.equal(res.body.status, 'error');
+      assert.match(res.body.message, /no puede ser idéntica/i);
+    });
+
+    test('changeMyPassword debe rechazar con HTTP 400 si la contraseña actual es incorrecta', async () => {
+      const storedHash = await bcrypt.hash('PasswordReal123', 10);
+
+      mock.method(pool, 'query', async (sql) => {
+        if (typeof sql === 'string' && sql.includes('FROM users WHERE id = $1')) {
+          return {
+            rows: [
+              {
+                id: 'user-123',
+                email: 'user@hrms.com',
+                password: storedHash,
+                password_hash: storedHash,
+              },
+            ],
+            rowCount: 1,
+          };
+        }
+        return { rows: [], rowCount: 0 };
+      });
+
+      const req = {
+        user: { id: 'user-123', role_id: 4 },
+        body: {
+          currentPassword: 'PasswordErronea999',
+          newPassword: 'NuevaPasswordSegura456',
+        },
+        headers: {},
+      };
+      const res = createMockRes();
+
+      await changeMyPassword(req, res);
+
+      assert.equal(res.statusCode, 400);
+      assert.equal(res.body.status, 'error');
+      assert.equal(res.body.message, 'La contraseña actual es incorrecta.');
+
+      mock.reset();
+    });
+
+    test('changeMyPassword debe actualizar la contraseña con HTTP 200 y registrar USER_PASSWORD_CHANGED en audit_logs', async () => {
+      const storedHash = await bcrypt.hash('MiClaveActual123', 10);
+      let passwordUpdated = false;
+      let auditActionRecorded = null;
+
+      mock.method(pool, 'query', async (sql, values) => {
+        if (typeof sql === 'string' && sql.includes('FROM users WHERE id = $1')) {
+          return {
+            rows: [
+              {
+                id: 'user-123',
+                email: 'user@hrms.com',
+                password: storedHash,
+                password_hash: storedHash,
+              },
+            ],
+            rowCount: 1,
+          };
+        }
+        if (typeof sql === 'string' && sql.includes('UPDATE users SET password = $1')) {
+          passwordUpdated = true;
+          const isNewHashValid = await bcrypt.compare('MiNuevaClave456', values[0]);
+          assert.equal(isNewHashValid, true);
+          return { rowCount: 1, rows: [] };
+        }
+        if (typeof sql === 'string' && sql.includes('INSERT INTO audit_logs')) {
+          auditActionRecorded = values[1];
+          return {
+            rowCount: 1,
+            rows: [{ id: 1, action: values[1], entity_type: values[2], timestamp: new Date() }],
+          };
+        }
+        return { rows: [], rowCount: 0 };
+      });
+
+      const req = {
+        user: { id: 'user-123', role_id: 4 },
+        body: {
+          currentPassword: 'MiClaveActual123',
+          newPassword: 'MiNuevaClave456',
+        },
+        headers: {},
+      };
+      const res = createMockRes();
+
+      await changeMyPassword(req, res);
+
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.status, 'success');
+      assert.equal(passwordUpdated, true);
+      assert.equal(auditActionRecorded, 'USER_PASSWORD_CHANGED');
 
       mock.reset();
     });

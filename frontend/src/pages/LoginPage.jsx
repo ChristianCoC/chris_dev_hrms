@@ -28,7 +28,7 @@ export const LoginPage = () => {
     try {
       setLoading(true);
       await login(email, password);
-      navigate('/claims');
+      navigate('/inicio');
     } catch (err) {
       setError(err.message || 'Error al iniciar sesión. Verifica tus credenciales.');
     } finally {

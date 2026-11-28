@@ -2,9 +2,18 @@ import { Router } from "express";
 import { query } from "../config/db.js";
 import { verifyToken } from "../middlewares/authMiddleware.js";
 import { authorizeRoles } from "../middlewares/roleMiddleware.js";
-import { getAllUsers, deleteUser, updateUser } from "../controllers/userController.js";
+import {
+  getAllUsers,
+  deleteUser,
+  updateUser,
+  getMyProfile,
+  changeMyPassword,
+} from "../controllers/userController.js";
 
 const router = Router();
+
+router.get("/me", verifyToken, getMyProfile);
+router.patch("/me/password", verifyToken, changeMyPassword);
 
 router.get('/profile', verifyToken, async (req, res) => {
     try {

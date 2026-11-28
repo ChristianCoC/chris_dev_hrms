@@ -5,6 +5,8 @@ import Navbar from './components/Navbar.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 
 import LoginPage from './pages/LoginPage.jsx';
+import HomePage from './pages/HomePage.jsx';
+import ProfilePage from './pages/ProfilePage.jsx';
 
 import ForgotPasswordPage from './pages/ForgotPasswordPage.jsx';
 import ResetPasswordPage from './pages/ResetPasswordPage.jsx';
@@ -44,26 +46,50 @@ export const App = () => {
       {/* Rutas Públicas */}
       <Route
         path="/login"
-        element={isAuthenticated ? <Navigate to="/claims" replace /> : <LoginPage />}
+        element={isAuthenticated ? <Navigate to="/inicio" replace /> : <LoginPage />}
       />
 
       <Route
         path="/forgot-password"
-        element={isAuthenticated ? <Navigate to="/claims" replace /> : <ForgotPasswordPage />}
+        element={isAuthenticated ? <Navigate to="/inicio" replace /> : <ForgotPasswordPage />}
       />
       <Route
         path="/reset-password"
-        element={isAuthenticated ? <Navigate to="/claims" replace /> : <ResetPasswordPage />}
+        element={isAuthenticated ? <Navigate to="/inicio" replace /> : <ResetPasswordPage />}
       />
       <Route
         path="/activate"
-        element={isAuthenticated ? <Navigate to="/claims" replace /> : <ActivateAccountPage />}
+        element={isAuthenticated ? <Navigate to="/inicio" replace /> : <ActivateAccountPage />}
       />
 
       {/* Rutas Protegidas dentro de AppLayout */}
       <Route element={<ProtectedRoute />}>
         <Route
+          path="/inicio"
+          element={
+            <AppLayout>
+              <HomePage />
+            </AppLayout>
+          }
+        />
+        <Route
+          path="/perfil"
+          element={
+            <AppLayout>
+              <ProfilePage />
+            </AppLayout>
+          }
+        />
+        <Route
           path="/claims"
+          element={
+            <AppLayout>
+              <ClaimsPage />
+            </AppLayout>
+          }
+        />
+        <Route
+          path="/reclamos"
           element={
             <AppLayout>
               <ClaimsPage />
@@ -107,6 +133,14 @@ export const App = () => {
           }
         />
         <Route
+          path="/empleados"
+          element={
+            <AppLayout>
+              <EmployeesPage />
+            </AppLayout>
+          }
+        />
+        <Route
           path="/audit-logs"
           element={
             <AppLayout>
@@ -119,11 +153,11 @@ export const App = () => {
       {/* Redirección por defecto */}
       <Route
         path="/"
-        element={<Navigate to={isAuthenticated ? "/claims" : "/login"} replace />}
+        element={<Navigate to={isAuthenticated ? "/inicio" : "/login"} replace />}
       />
       <Route
         path="*"
-        element={<Navigate to={isAuthenticated ? "/claims" : "/login"} replace />}
+        element={<Navigate to={isAuthenticated ? "/inicio" : "/login"} replace />}
       />
     </Routes>
   );

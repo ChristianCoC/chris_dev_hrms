@@ -459,10 +459,144 @@ export const resendInvitation = async (req, res) => {
   }
 };
 
+/**
+ * Obtener ficha institucional completa del usuario autenticado (GET /api/users/me).
+ */
+export const getMyProfile = async (req, res) => {
+  const userId = req.user?.id;
+
+  try {
+    const result = await query(
+      `SELECT 
+        u.id,
+        u.first_name,
+        u.last_name,
+        u.email,
+        u.document_number AS dni,
+        u.document_number,
+        u.file_number,
+        u.department,
+        u.phone,
+        u.role_id,
+        r.name AS role_name,
+        r.name AS position,
+        u.hire_date,
+        u.created_at
+      FROM users u
+      LEFT JOIN roles r ON u.role_id = r.id
+      WHERE u.id = $1`,
+      [userId]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({
+        status: "error",
+        message: "Usuario no encontrado.",
+      });
+    }
+
+    const userProfile = result.rows[0];
+
+    return res.status(200).json({
+      status: "success",
+      data: {
+        user: userProfile,
+      },
+      user: userProfile,
+    });
+  } catch (error) {
+    console.error("❌ Error en getMyProfile:", error.message);
+    return res.status(500).json({
+      status: "error",
+      message: "Error interno al consultar el perfil del usuario.",
+    });
+  }
+};
+
+/**
+ * Actualizar contraseña del usuario autenticado (PATCH /api/users/me/password).
+ */
+export const changeMyPassword = async (req, res) => {
+  const userId = req.user?.id;
+  const { currentPassword, newPassword } = req.body || {};
+
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({
+      status: "error",
+      message: "Debes proporcionar la contraseña actual y la nueva contraseña.",
+    });
+  }
+
+  if (typeof newPassword !== "string" || newPassword.length < 8) {
+    return res.status(400).json({
+      status: "error",
+      message: "La nueva contraseña debe tener al menos 8 caracteres.",
+    });
+  }
+
+  if (currentPassword === newPassword) {
+    return res.status(400).json({
+      status: "error",
+      message: "La nueva contraseña no puede ser idéntica a la contraseña actual.",
+    });
+  }
+
+  try {
+    const userResult = await query(
+      "SELECT id, email, password, password AS password_hash FROM users WHERE id = $1",
+      [userId]
+    );
+
+    if (userResult.rowCount === 0) {
+      return res.status(404).json({
+        status: "error",
+        message: "Usuario no encontrado.",
+      });
+    }
+
+    const userRecord = userResult.rows[0];
+    const currentHash = userRecord.password_hash || userRecord.password;
+
+    const isMatch = await bcrypt.compare(currentPassword, currentHash);
+    if (!isMatch) {
+      return res.status(400).json({
+        status: "error",
+        message: "La contraseña actual es incorrecta.",
+      });
+    }
+
+    const newHashedPassword = await bcrypt.hash(newPassword, 10);
+
+    await query(
+      "UPDATE users SET password = $1, updated_at = NOW() WHERE id = $2",
+      [newHashedPassword, userId]
+    );
+
+    await logAuditFromRequest(req, {
+      action: "USER_PASSWORD_CHANGED",
+      entityType: "users",
+      entityId: userId,
+    });
+
+    return res.status(200).json({
+      status: "success",
+      message: "Contraseña actualizada correctamente.",
+    });
+  } catch (error) {
+    console.error("❌ Error en changeMyPassword:", error.message);
+    return res.status(500).json({
+      status: "error",
+      message: "Error interno al actualizar la contraseña.",
+    });
+  }
+};
+
 export default {
   getAllUsers,
   deleteUser,
   updateUser,
   createEmployee,
   resendInvitation,
+  getMyProfile,
+  changeMyPassword,
 };
