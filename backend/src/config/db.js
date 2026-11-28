@@ -5,22 +5,27 @@ dotenv.config();
 
 const { Pool } = pg;
 
+const isRemoteOrProd =
+  process.env.NODE_ENV === 'production' ||
+  process.env.DB_SSL === 'true' ||
+  (process.env.DB_HOST && !['localhost', '127.0.0.1'].includes(process.env.DB_HOST));
+
 const pool = new Pool({
   host: process.env.DB_HOST || 'localhost',
-  port: parseInt(process.env.DB_PORT, 10) || 5432,
+  port: Number(process.env.DB_PORT) || 5432,
   database: process.env.DB_NAME || 'hrms_db',
   user: process.env.DB_USER || 'postgres',
   password: process.env.DB_PASSWORD,
-  
+
   // Optimizaciones para alta concurrencia
-  max: 120, 
-  idleTimeoutMillis: 15000, 
-  connectionTimeoutMillis: 3000, 
+  max: 120,
+  idleTimeoutMillis: 15000,
+  connectionTimeoutMillis: 3000,
   query_timeout: 30000,
-  
-  // Optimizaciones de rendimiento
+
+  // Optimizaciones de rendimiento y SSL automático para entornos remotos / producción
   application_name: 'hrms_app',
-  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
+  ssl: isRemoteOrProd ? { rejectUnauthorized: false } : false,
 });
 
 // Monitoreo del estado del pool
