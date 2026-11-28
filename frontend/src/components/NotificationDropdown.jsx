@@ -9,7 +9,6 @@ import {
   ClipboardList,
   Send,
   Users,
-  Building2,
   AlertCircle,
   CheckCircle2,
 } from 'lucide-react';

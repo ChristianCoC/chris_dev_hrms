@@ -1,0 +1,16 @@
+# Dependencias y artefactos de compilación
+node_modules
+dist
+dist-ssr
+
+# Variables de entorno locales
+.env
+.env.*
+!.env.example
+
+# Control de versiones y editores
+.git
+.gitignore
+.vscode
+.idea
+*.log

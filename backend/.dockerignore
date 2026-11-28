@@ -1,0 +1,31 @@
+# Dependencias
+node_modules
+**/node_modules
+
+# Variables de entorno locales
+.env
+.env.*
+!.env.example
+
+# Control de versiones
+.git
+.gitignore
+
+# Pruebas y cobertura
+tests
+coverage
+.nyc_output
+
+# Logs y temporales
+logs
+*.log
+npm-debug.log*
+tmp
+temp
+
+# Archivos subidos de desarrollo/prueba (preservar .gitkeep)
+uploads/*
+!uploads/.gitkeep
+!uploads/requests
+uploads/requests/*
+!uploads/requests/.gitkeep

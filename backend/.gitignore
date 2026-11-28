@@ -5,6 +5,7 @@ node_modules/
 .env
 .env.local
 .env.*.local
+!.env.example
 
 # Logs
 logs/
@@ -39,11 +40,14 @@ coverage/
 *.dump.sql
 *.sqlite
 
-
 # Archivos temporales
 tmp/
 temp/
 *.tmp
 
-# Archivos subidos por usuarios
-uploads/
+# Archivos subidos por usuarios (conservar estructura con .gitkeep)
+uploads/*
+!uploads/.gitkeep
+!uploads/requests/
+uploads/requests/*
+!uploads/requests/.gitkeep

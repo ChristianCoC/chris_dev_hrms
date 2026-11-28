@@ -1,12 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import {
   ShieldCheck,
-  ShieldAlert,
   Calendar,
   AlertTriangle,
   User,
   Clock,
-  Building2,
   FileText,
   BadgeAlert,
 } from 'lucide-react';

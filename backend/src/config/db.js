@@ -29,12 +29,6 @@ pool.on('error', (err) => {
   process.exit(-1);
 });
 
-pool.on('connect', () => {
-  if (process.env.NODE_ENV === 'development') {
-    console.log('✅ Nueva conexión establecida');
-  }
-});
-
 export const getPoolMetrics = () => {
   return {
     total: pool.totalCount,

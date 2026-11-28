@@ -15,6 +15,32 @@ if (!fs.existsSync(REQUESTS_UPLOAD_DIR)) {
   fs.mkdirSync(REQUESTS_UPLOAD_DIR, { recursive: true });
 }
 
+// Mapa estricto de tipos MIME permitidos y sus extensiones válidas
+export const ALLOWED_MIME_EXTENSIONS = {
+  'application/pdf': ['.pdf'],
+  'image/jpeg': ['.jpg', '.jpeg'],
+  'image/png': ['.png'],
+  'image/webp': ['.webp'],
+};
+
+export const ALLOWED_MIMES = Object.keys(ALLOWED_MIME_EXTENSIONS);
+export const ALLOWED_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png', '.webp'];
+
+/**
+ * Valida que tanto el mimetype como la extensión del archivo sean legítimos y coherentes entre sí.
+ */
+export const isValidFileMimeAndExtension = (file) => {
+  if (!file || !file.mimetype || !file.originalname) return false;
+  const mime = String(file.mimetype).toLowerCase();
+  const ext = path.extname(String(file.originalname)).toLowerCase();
+
+  if (!ALLOWED_MIMES.includes(mime)) return false;
+  if (!ALLOWED_EXTENSIONS.includes(ext)) return false;
+
+  const matchingExts = ALLOWED_MIME_EXTENSIONS[mime] || [];
+  return matchingExts.includes(ext);
+};
+
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     if (!fs.existsSync(REQUESTS_UPLOAD_DIR)) {
@@ -23,26 +49,19 @@ const storage = multer.diskStorage({
     cb(null, REQUESTS_UPLOAD_DIR);
   },
   filename: (req, file, cb) => {
-    // Extensión segura a partir del nombre original
-    const ext = path.extname(file.originalname).toLowerCase();
+    // Extensión normalizada y nombre aleatorio UUID para prevenir path traversal o sobrescrituras
+    const ext = path.extname(path.basename(file.originalname)).toLowerCase();
     const uniqueFileName = `${crypto.randomUUID()}${ext}`;
     cb(null, uniqueFileName);
   },
 });
 
-const ALLOWED_MIMES = [
-  'application/pdf',
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-];
-
-const fileFilter = (req, file, cb) => {
-  if (ALLOWED_MIMES.includes(file.mimetype)) {
+export const fileFilter = (req, file, cb) => {
+  if (isValidFileMimeAndExtension(file)) {
     cb(null, true);
   } else {
     const err = new Error(
-      'Formato de archivo no válido. Solo se admiten documentos PDF e imágenes JPG, PNG o WebP.'
+      'Formato o extensión de archivo no válido. Solo se admiten documentos PDF (.pdf) e imágenes JPG (.jpg, .jpeg), PNG (.png) o WebP (.webp).'
     );
     err.code = 'INVALID_FILE_TYPE';
     cb(err, false);
@@ -59,7 +78,7 @@ const upload = multer({
 
 /**
  * Middleware para procesar la subida del archivo opcional 'attachment'.
- * Devuelve HTTP 400 si supera el tamaño o si el tipo MIME no está permitido.
+ * Devuelve HTTP 400 si supera el tamaño o si el tipo MIME / extensión no están permitidos.
  */
 export const uploadRequestAttachment = (req, res, next) => {
   const handler = upload.single('attachment');

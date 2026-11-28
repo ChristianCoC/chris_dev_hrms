@@ -304,11 +304,10 @@ export const downloadRequestAttachment = async (req, res) => {
       });
     }
 
-    const fullFilePath = path.isAbsolute(requestItem.attachment_path)
-      ? requestItem.attachment_path
-      : path.resolve(REQUESTS_UPLOAD_DIR, requestItem.attachment_path);
+    const safeFileName = path.basename(String(requestItem.attachment_path));
+    const fullFilePath = path.resolve(REQUESTS_UPLOAD_DIR, safeFileName);
 
-    if (!fs.existsSync(fullFilePath)) {
+    if (!fullFilePath.startsWith(REQUESTS_UPLOAD_DIR) || !fs.existsSync(fullFilePath)) {
       return res.status(404).json({
         status: "error",
         message: "El archivo adjunto no se encuentra disponible en el servidor.",

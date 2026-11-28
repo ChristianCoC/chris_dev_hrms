@@ -5,7 +5,9 @@
   "main": "index.js",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "start": "node --watch src/server.js"
+    "start": "node --watch src/server.js",
+    "seed": "node database/seed.js",
+    "seed:demo": "node database/seed.js --demo"
   },
   "keywords": [],
   "author": "",
@@ -16,6 +18,8 @@
     "cors": "^2.8.5",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.5.0",
     "nodemailer": "^10.0.12",

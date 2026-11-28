@@ -1,4 +1,3 @@
-import api from '../api/client.js';
 import { claimService } from './claimService.js';
 
 export const complaintService = {
@@ -6,3 +5,4 @@ export const complaintService = {
 };
 
 export default complaintService;
+
